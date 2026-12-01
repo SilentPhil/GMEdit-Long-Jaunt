@@ -124,7 +124,7 @@ class EditSprite extends Editor {
 
 	public override function save(): Bool {
 		var newSpriteJson = YyJson.stringify(sprite.getUnderlyingData(), Project.current.yyExtJson);
-		file.writeContent(newSpriteJson);
+		if (!file.writeContent(newSpriteJson)) return false;
 		file.time = FileWrap.mtimeSync(file.path);
 		sprite.unsavedChanges = false;
 
