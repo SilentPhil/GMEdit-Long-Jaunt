@@ -44,6 +44,7 @@ class Panner {
 			} else ctr.classList.remove("zoomed");
 		}
 		ctr.setAttribute("data-zoom", Math.round(mult * 100) + "%");
+		ctr.style.setProperty("--panner-scale", Std.string(mult));
 		rootElement.style.transform = 'matrix($mult,0,0,$mult,${-pan.x},${-pan.y})';
 	}
 	public function forceUpdate() {
@@ -98,19 +99,20 @@ class Panner {
 		var d:Float = Reflect.field(e, "wheelDelta");
 		if (d == null) d = -e.detail;
 		d = (d < 0 ? -1 : d > 0 ? 1 : 0) * 0.5;
-		var mx = e.offsetX;
-		var my = e.offsetY;
+		var rect = ctr.getBoundingClientRect();
+		var mx = e.clientX - rect.left;
+		var my = e.clientY - rect.top;
 		zoomTo(mx, my, d);
 	}
 	//
-	public function recenter():Void {
+	public function recenter():Bool {
 		var cw = ctr.offsetWidth;
 		var ch = ctr.offsetHeight;
-		if (cw <= 0 || ch <= 0) return;
+		if (cw <= 0 || ch <= 0) return false;
 		var qw:Float = image.width;
 		var qh:Float = image.height;
 
-		if (qw <= 0 || qh <= 0) return;
+		if (qw <= 0 || qh <= 0) return false;
 		var z = 0;
 		while (qw < cw && qh < ch) {
 			if (qw * 2 < cw && qh * 2 < ch) {
@@ -124,5 +126,6 @@ class Panner {
 		pan.x = -Std.int((cw - qw) / 2);
 		pan.y = -Std.int((ch - qh) / 2);
 		forceUpdate();
+		return true;
 	}
 }

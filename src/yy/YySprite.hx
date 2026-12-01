@@ -166,7 +166,7 @@ typedef YySprite23Impl = {
 	frames:Array<YySprite23Frame>,
 	layers:Array<YySprite23Layer>,
 	?DynamicTexturePage:Bool,
-	?nineSlice:Dynamic,
+	?nineSlice:YyNineSlice,
 }
 
 enum abstract SpriteBboxMode(Int) {
