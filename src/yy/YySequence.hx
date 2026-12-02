@@ -2,18 +2,15 @@ package yy;
 
 import haxe.DynamicAccess;
 import yy.YyResourceRef;
+import yy.YyBase.YyVersioned;
 
 @:forward
 abstract YySequence(YySequenceImpl) from YySequenceImpl to YySequenceImpl {
 	/**
 	 * Create a new YySequence to use with a sprite populated with the default values found in 2.3
 	 */
-	 public static function generateDefaultSpriteSequence(spriteReference: YyResourceRef, imageId: String):YySequence {
-		
-		var trackKeyframes:Array<YySequenceKeyframeSprite> = [];
-
-		return {
-			"spriteId": spriteReference,
+	 public static function generateDefaultSpriteSequence(spriteReference: YyResourceRef, imageId: String, ?revision:String):YySequence {
+		var sequence:YySequence = {
 			"timeUnits": 1,
 			"playback": 1,
 			"playbackSpeed": 30.0,
@@ -25,8 +22,8 @@ abstract YySequence(YySequenceImpl) from YySequenceImpl to YySequenceImpl {
 			"moments": {"Keyframes":[],"resourceVersion":"1.0","resourceType":"KeyframeStore<MomentsEventKeyframe>",},
 			"tracks": [
 			  {"name":"frames","spriteId":null,"keyframes":{"Keyframes": 
-			  	[YySequenceKeyframeSprite.generateDefault(spriteReference, 0, imageId)]
-				,"resourceVersion":"1.0","resourceType":"KeyframeStore<SpriteFrameKeyframe>",},"trackColour":0,"inheritsTrackColour":true,"builtinName":0,"traits":0,"interpolation":1,"tracks":[],"events":[],"modifiers":[],"isCreationTrack":false,"resourceVersion":"1.0","tags":[],"resourceType":"GMSpriteFramesTrack",},
+				[YySequenceKeyframeSprite.generateDefault(spriteReference, 0, imageId, revision != null)]
+				,"resourceVersion":"1.0","resourceType":"KeyframeStore<SpriteFrameKeyframe>",},"trackColour":0,"inheritsTrackColour":true,"builtinName":0,"traits":0,"interpolation":1,"tracks":[],"events":[],"modifiers":[],"isCreationTrack":false,"resourceVersion":"1.0","resourceType":"GMSpriteFramesTrack",},
 			],
 			"visibleRange": null,
 			"lockOrigin": false,
@@ -42,13 +39,24 @@ abstract YySequence(YySequenceImpl) from YySequenceImpl to YySequenceImpl {
 			"yorigin": 0,
 			"eventToFunction": {},
 			"eventStubScript": null,
-			"parent": spriteReference,
 			"resourceVersion": "1.3",
-			"name": "sBlood",
-			"tags": [],
+			"name": revision == null ? "sBlood" : spriteReference.name,
 			"resourceType": "GMSequence",
 		  }
-
+		var track = sequence.tracks[0];
+		if (revision != null) {
+			YyVersioned.setHeader(sequence, revision, spriteReference.name);
+			YyVersioned.setHeader(sequence.events, "");
+			YyVersioned.setHeader(sequence.moments, "");
+			YyVersioned.setHeader(track, "");
+			YyVersioned.setHeader(track.keyframes, "");
+		} else {
+			sequence.spriteId = spriteReference;
+			sequence.parent = spriteReference;
+			sequence.tags = [];
+			track.tags = [];
+		}
+		return sequence;
 	 }
 }
 
@@ -56,7 +64,7 @@ abstract YySequence(YySequenceImpl) from YySequenceImpl to YySequenceImpl {
 typedef YySequenceImpl = {
 	>YyResource,
 	
-	spriteId: YyResourceRef,
+	?spriteId: YyResourceRef,
 	timeUnits:Int,
 	playback:Int,
 	playbackSpeed:Float,
@@ -80,7 +88,7 @@ typedef YySequenceImpl = {
 		modifiers:Array<Any>,
 		isCreationTrack:Bool,
 		resourceVersion:String,
-		tags:Array<Any>,
+		?tags:Array<Any>,
 		resourceType:String
 	}>,
 	visibleRange:Any,
@@ -110,8 +118,8 @@ abstract YySequenceKeyframeSprite(YySequenceKeyframeSpriteImpl) from YySequenceK
 	/**
 	 * Create a new KeyframeSprite to use with a sprite populated with the default values found in 2.3
 	 */
-	 public static function generateDefault(spriteReference: YyResourceRef, index: Int, frameGuid: String):YySequenceKeyframeSprite {
-		return {
+	 public static function generateDefault(spriteReference: YyResourceRef, index: Int, frameGuid: String, versioned:Bool = false):YySequenceKeyframeSprite {
+		var keyframe:YySequenceKeyframeSprite = {
 			"id": new YyGUID(),
 			"Key": index,
 			"Length": 1.0,
@@ -128,6 +136,11 @@ abstract YySequenceKeyframeSprite(YySequenceKeyframeSpriteImpl) from YySequenceK
 			"resourceVersion":"1.0",
 			"resourceType":"Keyframe<SpriteFrameKeyframe>",
 		}
+		if (versioned) {
+			YyVersioned.setHeader(keyframe, "");
+			YyVersioned.setHeader(keyframe.Channels["0"], "");
+		}
+		return keyframe;
 	 }
 }
 

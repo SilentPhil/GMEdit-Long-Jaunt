@@ -230,7 +230,7 @@ class YyManip {
 						"resourceType": "GMScript",
 					};
 					if (!pj.isGM2024) scr.tags = [];
-					if (needsPercMeta) Reflect.setField(scr, "$GMScript", "v1");
+					if (needsPercMeta) yy.YyBase.YyVersioned.setHeader(scr, "v1", name);
 					yyResource = scr;
 					//
 					var gml = args.gmlCode;
@@ -310,7 +310,7 @@ class YyManip {
 					yyResource = sound;
 				}
 				case "sprite": {
-					var sprite = YySprite23.generateDefault(yyParent, name);
+					var sprite = YySprite23.generateDefault(yyParent, name, Reflect.field(py, "$GMProject"));
 					yyResource = sprite;
 					var framePath = sprite.frames[0].name;
 					var layerPath = sprite.layers[0].name;

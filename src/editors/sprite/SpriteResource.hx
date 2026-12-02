@@ -1,6 +1,7 @@
 package editors.sprite;
 
 import yy.YyGUID;
+import yy.YyNineSlice;
 import yy.YySequence.PlaybackSpeedType;
 import tools.EventHandler;
 import yy.YySprite;
@@ -26,6 +27,39 @@ class SpriteResource {
 	private var _unsavedChanges: Bool = false;
 	@:observable(this._unsavedChanges)
 	var unsavedChanges: Bool;
+
+	public var nineSlice(get, never):YyNineSlice;
+	inline function get_nineSlice():YyNineSlice return spriteData.nineSlice;
+	public final onNineSliceChanged = new EventHandler<YyNineSlice>();
+
+	public function setNineSliceEnabled(enabled:Bool):Void {
+		if ((nineSlice != null && nineSlice.enabled) == enabled) return;
+		if (nineSlice == null) {
+			spriteData.nineSlice = YyNineSlice.create(width, height, Reflect.hasField(spriteData, "$GMSprite"));
+		} else nineSlice.enabled = enabled;
+		unsavedChanges = true;
+		onNineSliceChanged.invoke(nineSlice);
+	}
+
+	public function maxInset(edge:Int):Int {
+		var extent = edge % 2 == 0 ? width : height;
+		return Std.int(Math.max(0, extent - nineSlice.inset((edge + 2) % 4)));
+	}
+
+	public function setNineSliceInset(edge:Int, value:Int):Void {
+		value = Std.int(Math.max(0, Math.min(value, maxInset(edge))));
+		if (nineSlice.inset(edge) == value) return;
+		nineSlice.setInset(edge, value);
+		unsavedChanges = true;
+		onNineSliceChanged.invoke(nineSlice);
+	}
+
+	public function setNineSliceMode(part:Int, mode:NineSliceTileMode):Void {
+		if (nineSlice.tileMode[part] == mode) return;
+		nineSlice.tileMode[part] = mode;
+		unsavedChanges = true;
+		onNineSliceChanged.invoke(nineSlice);
+	}
 
 	@:observable(spriteData.sequence.xorigin, {setOriginType(SpriteOriginType.Custom); unsavedChanges = true;} )
 	var originX: Int;

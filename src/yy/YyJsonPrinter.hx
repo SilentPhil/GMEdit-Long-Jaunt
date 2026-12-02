@@ -207,12 +207,13 @@ class YyJsonPrinter {
 			var _2023 = !_2024 && isExt && isGM2023;
 			if (_2024) {
 				meta = null;
-				if (Reflect.field(obj, "%Name") == null && obj.resourceType != null) {
+				if (obj.resourceType != null && !Reflect.hasField(obj, "%Name")) {
 					var rtField = "$" + obj.resourceType;
+					// A versioned record can intentionally omit %Name (tracks, keyframes, nine-slices).
 					if (!Reflect.hasField(obj, rtField)) {
 						Reflect.setField(obj, rtField, "");
+						Reflect.setField(obj, "%Name", obj.name ?? "");
 					}
-					Reflect.setField(obj, "%Name", obj.name ?? "");
 				}
 			} else if (nt != null) {
 				meta = isExt ? (_2023 ? metaByResourceType2023[nt] : metaByResourceType[nt]) : metaByModelName[nt];

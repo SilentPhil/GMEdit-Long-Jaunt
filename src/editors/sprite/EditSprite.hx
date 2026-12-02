@@ -56,7 +56,7 @@ class EditSprite extends Editor {
 		boundingBoxMeasurer.onMeasured.add(onSpriteMeasureReady);
 		element.tabIndex = 0;
 		element.addEventListener("keydown", function(e:KeyboardEvent) {
-			if (document.activeElement.nodeName == "INPUT") return;
+			if (document.activeElement.matches("input, select, button")) return;
 			
 			// animation controls:
 			if (framesData.length > 1) switch (e.key) {
@@ -70,8 +70,7 @@ class EditSprite extends Editor {
 
 	function checkRecenter() {
 		if (!recenter) return;
-		panner.recenter();
-		recenter = false;
+		recenter = !panner.recenter();
 	}
 	override public function focusGain(prev:Editor):Void {
 		super.focusGain(prev);
@@ -124,7 +123,7 @@ class EditSprite extends Editor {
 
 	public override function save(): Bool {
 		var newSpriteJson = YyJson.stringify(sprite.getUnderlyingData(), Project.current.yyExtJson);
-		file.writeContent(newSpriteJson);
+		if (!file.writeContent(newSpriteJson)) return false;
 		file.time = FileWrap.mtimeSync(file.path);
 		sprite.unsavedChanges = false;
 
@@ -252,6 +251,9 @@ class EditSprite extends Editor {
 			sprite.frames.replaceFrames(newIds);
 			sprite.width = width;
 			sprite.height = height;
+			if (sprite.nineSlice != null) {
+				for (edge in 0...4) sprite.setNineSliceInset(edge, sprite.nineSlice.inset(edge));
+			}
 
 			// A save to save the new path, since we can get stray files otherwise.
 			save();
@@ -539,6 +541,7 @@ class EditSprite extends Editor {
 				</div>
 			</div>
 
+			<div class="nine-slice-options"></div>
 			<div>
 				<h4>Texture Settings</h4>
 				<div title="The group that the sprite should be packed together with once it's put on a texture page." class="one-line">
@@ -677,8 +680,7 @@ class EditSprite extends Editor {
 					img.onload = null;
 					checkRecenter();
 				}
-				var framePath = getImagePath(sprite.frames[0]);
-				img.src = FileWrap.getImageURL(framePath);
+				if (sprite.frames.length > 0) img.src = FileWrap.getImageURL(getImagePath(sprite.frames[0]));
 				imgCtr.appendChild(img);
 				sprite.frames.onFramesReplaced.add(_ -> {
 					panner.image.src = framesData[0].url;
@@ -709,12 +711,16 @@ class EditSprite extends Editor {
 			pan.appendChild(imgCtr);
 			panner = new Panner(pan, imgCtr);
 			previewContainer.appendChild(pan);
+			if (sprite.getUnderlyingData().type == 0) {
+				new NineSliceEditor(sprite, element.querySelector(".nine-slice-options"), imgCtr, panner, previewContainer);
+			}
 		}
 
 		element.appendChild(previewContainer);
 	}
 
 	private function fillFrameContainerContent() {
+		currentFrame = 0;
 		framesData = [];
 		framesContainer.clearInner();
 

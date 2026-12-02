@@ -937,6 +937,53 @@ https://stackoverflow.com/a/36247448/5578773
 }
 
 /* Sprite preview/panner box */
+.nine-slice-options h4 label { cursor: pointer; }
+.nine-slice-grid {
+	display: grid;
+	grid-template-columns: auto 4em minmax(0, 1fr);
+	align-items: center;
+	gap: 0.35em 0.65em;
+	margin: 0.5em 15px 0 0;
+}
+.nine-slice-grid small { opacity: 0.75; }
+.sprite-options .nine-slice-grid input { width: 100%; margin: 0; box-sizing: border-box; }
+.nine-slice-grid select { width: 100%; }
+.nine-slice-guides { position: absolute; pointer-events: none; }
+.nine-slice-guide {
+	position: absolute;
+	color: magenta;
+	pointer-events: auto;
+	touch-action: none;
+}
+.nine-slice-guide.vertical {
+	top: 0; height: 100%; width: calc(9px / var(--panner-scale, 1));
+	transform: translateX(-50%); cursor: ew-resize;
+}
+.nine-slice-guide.horizontal {
+	left: 0; width: 100%; height: calc(9px / var(--panner-scale, 1));
+	transform: translateY(-50%); cursor: ns-resize;
+}
+.nine-slice-guide::after { content: ""; position: absolute; background: currentColor; }
+.nine-slice-guide.vertical::after { left: 50%; height: 100%; width: calc(1px / var(--panner-scale, 1)); }
+.nine-slice-guide.horizontal::after { top: 50%; width: 100%; height: calc(1px / var(--panner-scale, 1)); }
+.nine-slice-preview {
+	display: flex; flex-direction: column;
+	flex: 0 1 36%; min-height: 0;
+	border-top: 1px solid var(--context-menu-border, #888);
+}
+.nine-slice-toolbar {
+	display: flex; gap: 0.5em 1em; align-items: center; flex-wrap: wrap;
+	padding: 0.35em 0.65em;
+}
+.nine-slice-toolbar input { width: 4.5em; }
+.nine-slice-stage {
+	flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	background: repeating-conic-gradient(#6a86b7 0 25%, #475d83 0 50%) 0 0 / 16px 16px;
+}
+.nine-slice-stage canvas { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; image-rendering: pixelated; }
+.nine-slice-grid[hidden], .nine-slice-preview[hidden], .nine-slice-guides[hidden] { display: none; }
+
 .resinfo.sprite {
 	display: flex;
 	flex-direction: column;

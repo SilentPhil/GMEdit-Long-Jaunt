@@ -3,6 +3,7 @@ package yy;
 import yy.YyResourceRef;
 import yy.YySequence;
 import yy.YyBase.YyBase23;
+import yy.YyBase.YyVersioned;
 
 /**
  * ...
@@ -40,9 +41,10 @@ abstract YySprite23(YySprite23Impl) from YySprite23Impl to YySprite23Impl {
 	/**
 	 * Create a new YySprite23 with the default values found in 2.3
 	 */
-	public static function generateDefault(parent: YyResourceRef, name: String):YySprite23 {
+	public static function generateDefault(parent: YyResourceRef, name: String, ?projectRevision:String):YySprite23 {
 		var imageGuid = new YyGUID();
 		var layerGuid = new YyGUID();
+		var frameRevision = projectRevision == null ? null : (projectRevision == "" ? "" : "v1");
 		
 		var spritePath:String = 'sprites/${name}/${name}.yy';
 		var spriteReference:YyResourceRef = {name: name, path: spritePath};
@@ -72,44 +74,61 @@ abstract YySprite23(YySprite23Impl) from YySprite23Impl to YySprite23Impl {
 			"swatchColours": null,
 			"gridX": 0,
 			"gridY": 0,
-			"frames": [ YySprite23Frame.generateDefault(spriteReference, imageGuid, layerGuid) ],
-			"sequence": YySequence.generateDefaultSpriteSequence(spriteReference, imageGuid),
+			"frames": [ YySprite23Frame.generateDefault(spriteReference, imageGuid, layerGuid, frameRevision) ],
+			"sequence": YySequence.generateDefaultSpriteSequence(spriteReference, imageGuid, frameRevision),
 			"layers": [
-			  YySprite23Layer.generateDefault(layerGuid),
+			  YySprite23Layer.generateDefault(layerGuid, projectRevision != null),
 			],
 			"parent": parent,
 			"resourceVersion": "1.0",
 			"name": name,
 			"resourceType": "GMSprite",
 		};
-		if (!gml.Project.current.isGM2024) spr.tags = [];
+		if (projectRevision != null) {
+			YyVersioned.setHeader(spr, projectRevision == "" ? "" : "v2", name);
+			spr.DynamicTexturePage = false;
+			spr.nineSlice = null;
+		} else if (!gml.Project.current.isGM2024) spr.tags = [];
 		return spr;
 	}
 
 	/**Clears current frames and replaces them with new ones*/
 	public function replaceFrames(frameGuids: Array<YyGUID>) {
+		var revision = getFrameRevision();
 		this.frames = [];
 		this.sequence.tracks[0].keyframes.Keyframes = [];
+		this.sequence.length = 0;
 		for (frameGuid in frameGuids) {
-			addFrame(frameGuid);
+			appendFrame(frameGuid, cast this.layers[0].name, revision);
 		}
 	}
 
 	public function addFrame(frameGuid: YyGUID, ?layerGuid: YyGUID) {
+		appendFrame(frameGuid, layerGuid ?? cast this.layers[0].name, getFrameRevision());
+	}
+
+	private function getFrameRevision():Null<String> {
+		var spriteRevision:String = Reflect.field(this, "$GMSprite");
+		if (spriteRevision == null) return null;
+		var frame = this.frames[0];
+		if (frame != null && frame.resourceVersion == "2.0" && Reflect.hasField(frame, "$GMSpriteFrame")) {
+			return Reflect.field(frame, "$GMSpriteFrame");
+		}
+		return spriteRevision == "" ? "" : "v1";
+	}
+
+	private function appendFrame(frameGuid:YyGUID, layerGuid:YyGUID, revision:Null<String>) {
 		var spritePath:String = 'sprites/${this.name}/${this.name}.yy';
 		var thisReference:YyResourceRef = {name: this.name, path: spritePath}
-		if (layerGuid == null) {
-			layerGuid = cast this.layers[0].name;
-		}
 
 		var index: Int = this.frames.length;
 
 		this.frames.push(
-			YySprite23Frame.generateDefault( thisReference , frameGuid, layerGuid)
+			YySprite23Frame.generateDefault(thisReference, frameGuid, layerGuid, revision)
 		);
 
 		this.sequence.tracks[0].keyframes.Keyframes.push(
-			YySequenceKeyframeSprite.generateDefault(thisReference, index, frameGuid)
+			YySequenceKeyframeSprite.generateDefault(thisReference, index, frameGuid, revision != null)
 		);
 
 		this.sequence.length = this.frames.length;
@@ -145,7 +164,9 @@ typedef YySprite23Impl = {
 	gridY:Int,
 	sequence: YySequence,
 	frames:Array<YySprite23Frame>,
-	layers:Array<YySprite23Layer>
+	layers:Array<YySprite23Layer>,
+	?DynamicTexturePage:Bool,
+	?nineSlice:YyNineSlice,
 }
 
 enum abstract SpriteBboxMode(Int) {
@@ -182,7 +203,12 @@ abstract YySprite23Frame(YySprite23FrameImpl) from YySprite23FrameImpl to YySpri
 	/**
 	 * Create a new YySprite23Frame with the default values found in 2.3
 	 */
-	 public static function generateDefault(parentReference: YyResourceRef, imageGuid: YyGUID, layerGuid: YyGUID):YySprite23Frame {
+	 public static function generateDefault(parentReference: YyResourceRef, imageGuid: YyGUID, layerGuid: YyGUID, ?revision:String):YySprite23Frame {
+		if (revision != null) {
+			var frame:YySprite23Frame = {name: imageGuid, resourceType: "GMSpriteFrame", resourceVersion: "2.0"};
+			YyVersioned.setHeader(frame, revision, imageGuid);
+			return frame;
+		}
 		var thisReference = {name: imageGuid, path: parentReference.path}
 		return {
 			"compositeImage": {
@@ -213,23 +239,23 @@ abstract YySprite23Frame(YySprite23FrameImpl) from YySprite23FrameImpl to YySpri
 
 typedef YySprite23FrameImpl = {
 	>YyBase23,
-	compositeImage:{
+	?compositeImage:{
 		>YyBase23,
 		FrameId: YyResourceRef,
 		LayerId:Any
 	},
-	images:Array<{
+	?images:Array<{
 		>YyBase23,
 		FrameId: YyResourceRef,
 		LayerId: YyResourceRef
 	}>,
-	parent: YyResourceRef
+	?parent: YyResourceRef
 }
 
 @:forward
 abstract YySprite23Layer(YySprite23LayerImpl) from YySprite23LayerImpl to YySprite23LayerImpl {
-	public static function generateDefault(layerGuid: YyGUID):YySprite23Layer {
-		return {
+	public static function generateDefault(layerGuid: YyGUID, versioned:Bool = false):YySprite23Layer {
+		var layer:YySprite23Layer = {
 			"visible":true,
 			"isLocked":false,
 			"blendMode":0,
@@ -237,9 +263,10 @@ abstract YySprite23Layer(YySprite23LayerImpl) from YySprite23LayerImpl to YySpri
 			"displayName":"default",
 			"resourceVersion":"1.0",
 			"name":layerGuid,
-			"tags":[],
 			"resourceType":"GMImageLayer",
 		}
+		if (versioned) YyVersioned.setHeader(layer, "", layerGuid); else layer.tags = [];
+		return layer;
 	}
 }
 

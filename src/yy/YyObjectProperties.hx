@@ -364,7 +364,7 @@ class YyObjectProperties {
 						var project = Project.current;
 						prop.resourceVersion = project.isGM2024_8 ? "2.0" : "1.0";
 						if (project.isGM2024_8) {
-							Reflect.setField(prop, "$GMObjectProperty", "v1");
+							yy.YyBase.YyVersioned.setHeader(prop, "v1", name);
 						}
 						prop.name = name;
 						prop.hxOrder = propFieldOrder23;
